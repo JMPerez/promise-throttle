@@ -13,6 +13,7 @@
   var require_main = __commonJS({
     "lib/main.js"(exports, module) {
       "use strict";
+      var MAX_DELAY = 2 ** 31 - 1;
       function getAbortReason(signal) {
         return signal.reason ?? new DOMException("The operation was aborted.", "AbortError");
       }
@@ -47,8 +48,17 @@
          * @return {Promise} A promise
          */
         add(promise, options) {
-          const { signal, weight } = options || {};
+          const { signal } = options || {};
+          const weight = options?.weight ?? 1;
           return new this.#promiseImplementation((resolve, reject) => {
+            if (typeof promise !== "function") {
+              reject(new TypeError("Expected a function returning a promise"));
+              return;
+            }
+            if (!Number.isFinite(weight) || weight <= 0) {
+              reject(new TypeError("weight must be a positive finite number"));
+              return;
+            }
             if (signal?.aborted) {
               reject(getAbortReason(signal));
               return;
@@ -57,7 +67,7 @@
               resolve,
               reject,
               promise,
-              weight: weight || 1,
+              weight,
               signal
             };
             if (signal) {
@@ -86,14 +96,14 @@
         #dequeue() {
           while (this.#queued.length > 0 && !this.#timer) {
             const inc = 1e3 / this.#requestsPerSecond * this.#lastWeight;
-            const elapsed = Date.now() - this.#lastStartTime;
+            const elapsed = performance.now() - this.#lastStartTime;
             if (elapsed >= inc) {
               this.#execute();
             } else {
               this.#timer = setTimeout(() => {
                 this.#timer = null;
                 this.#dequeue();
-              }, inc - elapsed);
+              }, Math.min(inc - elapsed, MAX_DELAY));
             }
           }
         }
@@ -117,7 +127,7 @@
         #execute() {
           const candidate = this.#queued.shift();
           candidate.signal?.removeEventListener("abort", candidate.onAbort);
-          this.#lastStartTime = Date.now();
+          this.#lastStartTime = performance.now();
           this.#lastWeight = candidate.weight;
           try {
             candidate.resolve(candidate.promise());
