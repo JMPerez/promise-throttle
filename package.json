@@ -15,7 +15,7 @@
   },
   "scripts": {
     "start": "npm run dist",
-    "dist": "esbuild lib/browser.js --bundle --target=es2022 --outfile=dist/promise-throttle.js",
+    "dist": "esbuild lib/browser.js --bundle --minify --target=es2022 --outfile=dist/promise-throttle.js",
     "lint": "eslint lib",
     "test:types": "tsc --noEmit --strict --target es2022 --module node16 test-types/index.ts",
     "test": "npm run lint && npm run test:types && jest --coverage",
