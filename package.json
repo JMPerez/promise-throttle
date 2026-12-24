@@ -40,5 +40,8 @@
     "promise": "^8.3.0",
     "typedoc": "^0.28.20",
     "typescript": "~6.0"
+  },
+  "overrides": {
+    "glob": "^14.0.6"
   }
 }
