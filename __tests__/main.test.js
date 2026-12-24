@@ -96,6 +96,30 @@ describe('PromiseThrottle', () => {
     });
   });
 
+  describe('invalid arguments', () => {
+    it('should reject without using a slot when it is not passed a function', async () => {
+      const pt = new PromiseThrottle({ requestsPerSecond: 0.001 });
+
+      await assert.rejects(pt.add(Promise.resolve(1)), {
+        name: 'TypeError',
+        message: 'Expected a function returning a promise'
+      });
+      // it would time out if the slot had been used
+      assert.strictEqual(await pt.add(() => 42), 42);
+    });
+
+    it('should reject without calling the function when "weight" is not a positive finite number', async () => {
+      const pt = new PromiseThrottle({ requestsPerSecond: 0.001 });
+      const fn = jest.fn();
+
+      for (const weight of ['abc', '3', {}, NaN, Infinity, 0, -5]) {
+        await assert.rejects(pt.add(fn, { weight }), TypeError);
+      }
+      assert.strictEqual(fn.mock.calls.length, 0);
+      assert.strictEqual(await pt.add(() => 42), 42);
+    });
+  });
+
   describe('#addAll([fn1, fn2, ...])', () => {
     it('should add all the functions passed as parameter', () => {
       const pt10 = createPromiseThrottle(10);
@@ -170,6 +194,40 @@ describe('PromiseThrottle', () => {
       await all;
 
       assert.deepStrictEqual(startTimes, [0, 500, 1000, 1500, 2000]);
+    });
+
+    it('should not be affected by changes to the system clock', async () => {
+      const pt2 = new PromiseThrottle({ requestsPerSecond: 2 });
+      const calls = [];
+      const push = () => calls.push(performance.now() - begin);
+      const begin = performance.now();
+
+      pt2.addAll([push, push, push]);
+      jest.setSystemTime(start - 3600000);
+      await jest.advanceTimersByTimeAsync(500);
+      assert.deepStrictEqual(calls, [0, 500]);
+
+      jest.setSystemTime(start + 3600000);
+      pt2.add(push);
+      await jest.advanceTimersByTimeAsync(499);
+      assert.deepStrictEqual(calls, [0, 500]);
+      await jest.advanceTimersByTimeAsync(501);
+      assert.deepStrictEqual(calls, [0, 500, 1000, 1500]);
+    });
+
+    it('should wait for delays that do not fit in a single timer', async () => {
+      const delay = 3e9;
+      const pt = new PromiseThrottle({ requestsPerSecond: 1 });
+      const spy = jest.spyOn(global, 'setTimeout');
+
+      pt.add(track, { weight: delay / 1000 });
+      pt.add(track);
+      await jest.advanceTimersByTimeAsync(delay - 1);
+      assert.deepStrictEqual(startTimes, [0]);
+      await jest.advanceTimersByTimeAsync(1);
+
+      assert.deepStrictEqual(startTimes, [0, delay]);
+      assert.deepStrictEqual(Array.from(spy.mock.calls, (call) => call[1]), [2 ** 31 - 1, delay - (2 ** 31 - 1)]);
     });
 
     it('should keep a single timer regardless of the amount of queued functions', () => {

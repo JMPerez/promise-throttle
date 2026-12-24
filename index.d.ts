@@ -23,7 +23,9 @@ declare namespace PromiseThrottle {
   interface QueueOptions {
     /**
      * How "heavy" the function is. The function that comes after it waits
-     * `weight` times longer than it would after a regular one.
+     * `weight` times longer than it would after a regular one. It must be a
+     * positive finite number, otherwise the returned promise is rejected with a
+     * `TypeError`.
      *
      * @defaultValue 1
      */
@@ -75,7 +77,18 @@ declare class PromiseThrottle {
    * @returns A promise resolved with the results of all the functions, in the
    * same order, or rejected with the first error.
    */
-  addAll<T>(promisesCreators: PromiseThrottle.PromiseCreator<T>[], opts?: PromiseThrottle.QueueOptions): Promise<T[]>
+  addAll<T>(promisesCreators: readonly PromiseThrottle.PromiseCreator<T>[], opts?: PromiseThrottle.QueueOptions): Promise<T[]>
+
+  /**
+   * Queues several functions that return different types with the same options.
+   *
+   * @returns A promise resolved with a tuple of the results of all the
+   * functions, in the same order, or rejected with the first error.
+   */
+  addAll<T extends readonly PromiseThrottle.PromiseCreator<unknown>[] | []>(
+    promisesCreators: T,
+    opts?: PromiseThrottle.QueueOptions
+  ): Promise<{ -readonly [K in keyof T]: T[K] extends () => infer R ? Awaited<R> : never }>
 }
 
 export = PromiseThrottle

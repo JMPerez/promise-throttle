@@ -40,7 +40,7 @@ const users = await throttle.addAll(
 );
 ```
 
-Make sure you pass a function and not a promise: `throttle.add(fetch(url))` would send the request right away, because the promise has already been created.
+Make sure you pass a function and not a promise: `throttle.add(fetch(url))` would send the request right away, because the promise has already been created. The promise returned by `add` is rejected with a `TypeError` in that case.
 
 The promise returned by `add` is resolved or rejected with the result of the function. If the function throws, the promise is rejected with the thrown error, and if it returns a value that is not a promise, the promise is resolved with that value.
 
@@ -65,7 +65,7 @@ const throttle = new PromiseThrottle({
 
 #### weight
 You can specify `weight` option for each function to dynamically adjust throttling depending on
-action "heaviness". For example, an action with `weight: 3` will be throttled as three regular actions: it is called as soon as it is its turn, and the next action waits three times as long as it would after a regular one. By default weight of all actions is 1.
+action "heaviness". For example, an action with `weight: 3` will be throttled as three regular actions: it is called as soon as it is its turn, and the next action waits three times as long as it would after a regular one. By default weight of all actions is 1. It must be a positive finite number, otherwise the returned promise is rejected with a `TypeError`.
 
 ```js
 // The search endpoint counts as 3 requests in the API rate limit
