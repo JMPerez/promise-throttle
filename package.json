@@ -32,14 +32,14 @@
   ],
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@stylistic/eslint-plugin": "^5.10.0",
+    "@stylistic/eslint-plugin": "^6.1.0",
     "esbuild": "^0.28.2",
     "eslint": "^10.13.0",
     "globals": "^17.13.0",
     "jest": "^30.5.2",
     "promise": "^8.3.0",
     "typedoc": "^0.28.20",
-    "typescript": "~6.0"
+    "typescript": "~7.1"
   },
   "overrides": {
     "glob": "^14.0.6"
