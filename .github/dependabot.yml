@@ -7,6 +7,11 @@ updates:
     groups:
       dev-dependencies:
         dependency-type: development
+    ignore:
+      # TypeScript 7 (the native Go port) is not supported by typedoc 0.28,
+      # which the `docs` script and CI depend on. Revisit when typedoc 1.x is stable.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:
